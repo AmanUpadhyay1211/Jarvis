@@ -1,0 +1,46 @@
+# Jarvis dependencies.
+#
+# Verified against Python 3.14 on Fedora 43. Lower bounds only -- these are all
+# actively maintained and the code targets their current APIs.
+
+# --- Vision -----------------------------------------------------------------
+# MediaPipe 1.0 removed the legacy `mediapipe.solutions.*` API; this project
+# uses the Tasks API (mediapipe.tasks.python.vision), so 1.0 is a hard minimum.
+mediapipe>=1.0.1
+opencv-python>=5.0.0
+numpy>=2.1
+
+# --- Audio and speech --------------------------------------------------------
+# sounddevice rather than PyAudio: PyAudio is source-only on PyPI and needs a
+# compiler plus portaudio-devel, while sounddevice ships pure-Python wheels and
+# arrives with MediaPipe anyway.
+sounddevice>=0.5
+vosk>=0.3.45
+
+# --- GUI ---------------------------------------------------------------------
+# Needs the Tk bindings for your interpreter:
+#   Fedora:  sudo dnf install python3-tkinter
+#   Windows: included with the python.org installer
+customtkinter>=6.0
+pillow>=11.0
+
+# --- Linux input -------------------------------------------------------------
+# The only way to inject input under Wayland. Built from source, so gcc,
+# python3-devel and kernel-headers must be installed.
+evdev>=2.0 ; sys_platform == "linux"
+
+# --- Windows input -----------------------------------------------------------
+pynput>=1.8 ; sys_platform == "win32"
+pyautogui>=0.9.54 ; sys_platform == "win32"
+pyttsx3>=2.99 ; sys_platform == "win32"
+
+# --- Optional ----------------------------------------------------------------
+# Higher-accuracy offline speech recognition, selectable in the Voice tab.
+# Pulls in ctranslate2 and a ~150 MB model on first use.
+#   pip install faster-whisper
+#
+# Linux text-to-speech uses the espeak-ng CLI, not a Python package:
+#   sudo dnf install espeak-ng
+#
+# Clipboard fallback for typing non-ASCII text:
+#   sudo dnf install wl-clipboard

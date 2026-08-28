@@ -1,0 +1,813 @@
+You are an expert Python desktop application engineer with strong experience in computer vision, speech processing, and cross-platform system automation. Your task is to design and implement a “Jarvis-like” local desktop assistant that allows a user to control their computer using hand gestures, voice commands, and optionally head gestures, via the built-in webcam and microphone.
+
+This must be a pure Python desktop application (no web front-end, no Next.js, no remote backend). It should run locally on the user’s machine (primary target: Fedora Linux with GNOME/Wayland or X11, secondary target: Windows 11) and directly control the OS (mouse, keyboard, apps, browser tabs, media, etc.).
+
+1. High-level goal
+Build a modular Python application named jarvis_gesture_voice that:
+
+Uses the webcam to detect:
+
+Hand gestures (one or both hands) for:
+
+Cursor movement
+
+Clicks (left, right, double)
+
+Scroll
+
+Drag operations
+
+Swipe-like gestures (e.g., switch workspace, Alt+Tab)
+
+Double clap gesture to start and stop the assistant.
+
+Optionally, head gestures (e.g., nod, shake, tilt) for additional commands.
+
+Uses the microphone to detect:
+
+Voice commands such as:
+
+“Close this tab”, “Close LinkedIn”, “Close this window”
+
+“Open Chrome”, “Open VS Code”, “Open terminal”
+
+“New tab”, “Go back”, “Go forward”, “Scroll down”, “Scroll up”
+
+“Select all”, “Copy”, “Paste”, “Cut”
+
+“Type: …” (dictate text to be typed)
+
+“Play”, “Pause”, “Next”, “Previous”
+
+“Volume up”, “Volume down”, “Mute”
+
+“Minimize this”, “Show desktop”
+
+Maps these inputs to OS-level actions:
+
+Mouse/keyboard events via pyautogui / pynput
+
+App launching via subprocess
+
+Browser control via shortcuts and, where feasible, browser automation
+
+Linux-specific actions via D-Bus where appropriate
+
+Provides a small local GUI (using customtkinter or PyQt6) for:
+
+Enabling/disabling gesture and voice modules
+
+Adjusting sensitivity, thresholds, and delays
+
+Configuring gesture→action and voice→action mappings
+
+Showing a debug overlay (landmarks, recognized gestures, last command)
+
+The application should feel like a local AI assistant that can:
+
+Move the cursor and click using hands.
+
+Execute high-level commands via voice.
+
+Be started/stopped with a double clap gesture.
+
+Greet the user on start and say goodbye on stop.
+
+2. Technical constraints and preferences
+Language: Python 3.11+ (use a recent stable version).
+
+Project management:
+
+Use a virtual environment (python -m venv .venv) for dependency isolation.
+
+Provide clear instructions in README.md to:
+
+Create the venv.
+
+Activate it (Linux and Windows).
+
+Install dependencies.
+
+Run the app.
+
+Platforms:
+
+Primary: Fedora Linux (assume GNOME; may be Wayland or X11).
+
+Secondary: Windows 11.
+
+Libraries (preferred, use latest stable versions):
+
+Vision: opencv-python, mediapipe (for hand and optionally face/head landmarks), numpy
+
+Audio / STT: speech_recognition + either vosk (offline) or a clear abstraction to swap in faster-whisper or a cloud STT later.
+
+Automation: pyautogui, pynput
+
+GUI: customtkinter (preferred) or PyQt6
+
+Linux integration: jeepney or pydbus for D-Bus calls where useful.
+
+Code quality:
+
+Use latest stable versions of libraries (specify in requirements.txt without pinning to very old versions).
+
+Write clean, modern Python:
+
+Type hints where reasonable.
+
+Clear function and variable names.
+
+Small, focused functions.
+
+Minimal but helpful comments.
+
+Avoid deprecated APIs; prefer current best practices.
+
+Structure the project so it won’t feel outdated in the near future.
+
+Architecture:
+
+Modular, with clear separation:
+
+gesture_engine.py – webcam capture, hand (and optional head) tracking, gesture classification.
+
+voice_engine.py – mic capture, STT, command parsing, intent emission.
+
+action_executor.py – maps high-level actions to OS calls.
+
+config.py – configuration, thresholds, mappings.
+
+gui.py – settings/debug window.
+
+main.py – entry point, starts threads/async loops, wires everything.
+
+Use threads or asyncio so that:
+
+Vision loop runs continuously.
+
+Audio loop runs continuously.
+
+Action executor processes a shared event queue.
+
+Performance:
+
+Aim for smooth real-time operation (≥20 FPS for gesture tracking on a typical laptop).
+
+Use smoothing/filtering for cursor movement to reduce jitter.
+
+Privacy:
+
+All processing should be local by default.
+
+If cloud STT is used, make it optional and configurable.
+
+3. Functional requirements
+3.1 Gesture system (hands, optionally both hands and head)
+Implement a robust gesture system with at least:
+
+Hand gestures (one or both hands):
+
+Double clap gesture (start/stop assistant):
+
+Detect a double clap as:
+
+Two quick “clap” events in succession within a short time window (e.g., < 0.5–0.7 seconds between claps).
+
+A “clap” can be detected as:
+
+Both hands coming together rapidly in the horizontal axis, or
+
+A sudden change in hand landmarks indicating a clap-like motion.
+
+Behavior:
+
+If the assistant is stopped and a double clap is detected:
+
+Start the assistant.
+
+Speak or display a greeting message such as:
+
+“How are you, master?”
+
+Or another random friendly greeting from a small list.
+
+Log this event.
+
+If the assistant is running and a double clap is detected:
+
+Stop the assistant gracefully.
+
+Speak or display a farewell message such as:
+
+“Bye, master.”
+
+Or another random friendly farewell from a small list.
+
+Log this event.
+
+While the assistant is stopped, all other gesture and voice actions should be ignored (except the double clap detection itself).
+
+Cursor control:
+
+Use the index finger tip (or a weighted combination of fingers) to control cursor position.
+
+Map normalized hand landmarks to screen coordinates.
+
+Add smoothing (e.g., moving average or exponential smoothing) to reduce jitter.
+
+Click:
+
+Pinch (thumb + index) → left click on pinch close.
+
+Double pinch in quick succession → right click (or configurable).
+
+Optional: “Tap towards camera” (finger moves significantly in Z or gets larger in frame) → click.
+
+Scroll:
+
+Two fingers up (index + middle) → enable scroll mode; vertical hand motion → scroll up/down.
+
+Drag:
+
+Pinch + move → drag operation (mouse down, move, mouse up).
+
+Swipe-like gestures:
+
+Rapid horizontal hand movement (left/right) → trigger workspace switch or Alt+Tab.
+
+Rapid upward/downward movement → show desktop / minimize all (via shortcut).
+
+Both-hand gestures (optional but nice):
+
+Both hands open → pause/resume media.
+
+Both hands pinch → special action (e.g., “focus mode”: disable gestures temporarily).
+
+Head gestures (optional but implement a basic version):
+
+Use MediaPipe Face Mesh or simple face landmarks.
+
+Nod (up-down) → confirm / enter.
+
+Shake (left-right) → cancel / go back.
+
+Tilt left/right → volume down/up or other actions.
+
+Make the gesture system configurable:
+
+Allow enabling/disabling specific gestures.
+
+Allow adjusting sensitivity, dead zones, and thresholds.
+
+Provide a debug mode that draws landmarks and recognized gestures on a preview window.
+
+3.2 Voice command system
+Implement a voice command system that:
+
+Captures audio from the default microphone.
+
+Converts speech to text using speech_recognition + an offline engine (e.g., vosk) by default, with a clear abstraction to swap in faster-whisper or a cloud API later.
+
+Parses commands into structured intents, e.g.: Examples of commands and intended actions:
+
+“Close this tab” → Ctrl+W
+
+“Close LinkedIn” → find a tab whose title/URL contains “linkedin” (if browser integration is implemented), switch to it, then Ctrl+W. If full browser integration is too complex now, at least support “Close this” assuming the correct tab/window is focused.
+
+“Close this window” → Alt+F4 (or appropriate WM shortcut).
+
+“Open Chrome” → launch Google Chrome.
+
+“Open VS Code” → launch VS Code.
+
+“Open terminal” → launch terminal (e.g., gnome-terminal on Fedora, cmd/powershell on Windows).
+
+“New tab” → Ctrl+T
+
+“Go back” → Alt+Left (browser) or equivalent.
+
+“Go forward” → Alt+Right
+
+“Scroll up” / “Scroll down” → pyautogui.scroll()
+
+“Select all” → Ctrl+A
+
+“Copy” → Ctrl+C
+
+“Paste” → Ctrl+V
+
+“Cut” → Ctrl+X
+
+“Type: hello world” → type “hello world” at current cursor position.
+
+“Press Enter” / “Press Tab” / “Press Escape” → send those keys.
+
+“Play” / “Pause” / “Next” / “Previous” → media keys.
+
+“Volume up” / “Volume down” / “Mute” → volume control.
+
+“Minimize this” → minimize current window.
+
+“Show desktop” → show desktop shortcut.
+
+Support a “Type: …” command where everything after “Type:” is treated as text to type.
+
+Be extensible: the command parser should be easy to extend with new patterns.
+
+For now, a rule-based parser (keyword + slots) is sufficient. Design it so that later we can plug in a small LLM or more advanced NLP if desired.
+
+3.3 Action executor
+Implement a central action_executor.py that:
+
+Receives high-level actions from gesture and voice engines, such as:
+
+MOVE_CURSOR(x, y)
+
+CLICK(button="left" | "right" | "double")
+
+SCROLL(direction="up" | "down", amount=...)
+
+DRAG(start_x, start_y, end_x, end_y)
+
+SEND_KEYS(keys)
+
+HOTKEY([...])
+
+LAUNCH_APP(app_name)
+
+CLOSE_TAB(), CLOSE_WINDOW()
+
+TYPE_TEXT(text)
+
+MEDIA_ACTION(action="play" | "pause" | "next" | "prev")
+
+VOLUME_ACTION(action="up" | "down" | "mute")
+
+SHOW_DESKTOP()
+
+MINIMIZE_WINDOW()
+
+ASSISTANT_TOGGLE() (for double clap start/stop)
+
+Executes these using:
+
+pyautogui / pynput for mouse/keyboard.
+
+subprocess for launching apps.
+
+D-Bus calls on Linux where appropriate (e.g., for some media or window manager actions).
+
+Handles platform differences:
+
+Detect OS (linux vs windows) and adjust shortcuts and app names accordingly.
+
+Provide fallbacks if some actions are not supported on a platform.
+
+3.4 Greeting and farewell behavior
+On assistant start (via double clap):
+
+Display and/or speak a greeting message, e.g.:
+
+“How are you, master?”
+
+Or randomly choose from a small list like:
+
+“Ready when you are, master.”
+
+“Systems online. What’s the plan, master?”
+
+Log this event.
+
+On assistant stop (via double clap):
+
+Display and/or speak a farewell message, e.g.:
+
+“Bye, master.”
+
+Or randomly choose from a small list like:
+
+“Going offline. Call me when you need me, master.”
+
+“Shutting down. See you soon, master.”
+
+Log this event.
+
+These messages can be:
+
+Shown in the GUI (status label or toast-like notification).
+
+Optionally spoken using a TTS library (e.g., pyttsx3), but TTS is optional for the MVP. If you include it, make it configurable and off by default if it adds complexity.
+
+4. Project structure
+Generate a clear, modular project structure like:
+
+text
+jarvis_gesture_voice/
+  main.py
+  gesture_engine.py
+  voice_engine.py
+  action_executor.py
+  config.py
+  gui.py
+  requirements.txt
+  README.md
+  assets/
+    (icons, optional)
+File responsibilities:
+
+main.py
+
+Entry point.
+
+Initializes config.
+
+Creates and activates the virtual environment instructions in README (code itself assumes venv is already activated).
+
+Starts:
+
+Gesture thread (or async task).
+
+Voice thread (or async task).
+
+Action executor loop (consumer of a shared queue).
+
+GUI (in a separate thread if needed).
+
+Handles graceful shutdown.
+
+Maintains global assistant state: running / stopped.
+
+gesture_engine.py
+
+Opens webcam with OpenCV.
+
+Runs MediaPipe Hands (and optionally Face Mesh for head gestures).
+
+Extracts landmarks, classifies gestures, emits action events.
+
+Implements double clap detection logic.
+
+Provides a debug window or overlay showing landmarks and recognized gestures.
+
+voice_engine.py
+
+Captures audio from microphone.
+
+Runs STT (offline by default).
+
+Parses transcribed text into commands/intents.
+
+Emits action events.
+
+Only processes voice commands when the assistant is in the running state.
+
+action_executor.py
+
+Consumes action events from a thread-safe queue.
+
+Executes OS-level actions via pyautogui, pynput, subprocess, D-Bus, etc.
+
+Handles errors and logs them.
+
+Handles ASSISTANT_TOGGLE to start/stop the assistant and trigger greeting/farewell messages.
+
+config.py
+
+Central configuration:
+
+Gesture thresholds, smoothing factors, dead zones.
+
+Enabled/disabled modules.
+
+Voice command mappings.
+
+Platform-specific settings.
+
+Greeting/farewell message lists.
+
+Can be a simple Python dict or a small YAML/JSON file loader.
+
+gui.py
+
+Small desktop GUI using customtkinter or PyQt6.
+
+Tabs/sections for:
+
+General settings (enable/disable gesture, voice, head tracking).
+
+Gesture configuration (sensitivity, specific gestures on/off).
+
+Voice configuration (STT engine choice, command list).
+
+Debug view (last recognized gesture, last voice command, FPS, assistant state: running/stopped).
+
+Allows saving/loading configuration.
+
+requirements.txt
+
+List all dependencies with latest stable versions (do not over-pin to old versions). For example:
+
+opencv-python
+
+mediapipe
+
+numpy
+
+pyautogui
+
+pynput
+
+speech_recognition
+
+vosk (or instructions to install)
+
+customtkinter (or PyQt6)
+
+jeepney or pydbus (for Linux D-Bus)
+
+Optional: pyttsx3 for TTS.
+
+Include comments for optional dependencies.
+
+README.md
+
+Explain:
+
+What the project does.
+
+Supported platforms (Fedora, Windows).
+
+Setup instructions:
+
+How to create a virtual environment:
+
+python -m venv .venv
+
+How to activate it:
+
+Linux: source .venv/bin/activate
+
+Windows: .venv\Scripts\activate
+
+How to install dependencies:
+
+pip install -r requirements.txt
+
+How to run the app:
+
+python main.py
+
+How to start/stop the assistant:
+
+Double clap in front of the camera to start.
+
+Greeting message shown/spoken.
+
+Double clap again to stop.
+
+Farewell message shown/spoken.
+
+List of supported gestures and voice commands.
+
+Known limitations (e.g., Wayland restrictions, precision limits).
+
+Future enhancements (browser integration, better NLP, ML-based gestures, etc.).
+
+5. Implementation details and guidance
+5.1 Gesture engine
+Use cv2.VideoCapture(0) for webcam.
+
+Use mediapipe.solutions.hands to get 21 hand landmarks per hand.
+
+Normalize landmarks to.
+
+Map index finger tip (or a weighted average of fingertips) to screen coordinates:
+
+Use screen resolution from pyautogui.size().
+
+Apply interpolation (numpy.interp) from normalized coordinates to screen width/height.
+
+Add smoothing (e.g., exponential moving average) to reduce jitter.
+
+Implement gesture detection functions:
+
+detect_pinch(landmarks)
+
+detect_two_fingers_up(landmarks)
+
+detect_open_palm(landmarks)
+
+detect_fist(landmarks)
+
+detect_swipe_direction(landmarks_history)
+
+detect_clap(landmarks_left, landmarks_right, history) → detect single clap.
+
+detect_double_clap(clap_events_history) → detect double clap within a time window.
+
+Maintain a small history of recent frames to detect dynamic gestures (swipes, claps, nods, shakes).
+
+Emit actions via a thread-safe queue, e.g.:
+
+python
+action_queue.put({
+    "type": "MOVE_CURSOR",
+    "x": x,
+    "y": y,
+})
+Maintain global assistant state (running / stopped) and only emit non-toggle actions when running.
+
+5.2 Voice engine
+Use speech_recognition.Recognizer() with a microphone source.
+
+Default to an offline engine (e.g., vosk) if available; otherwise, use the default system recognizer and document how to change it.
+
+After transcription, parse commands:
+
+Implement a function parse_command(text: str) -> dict | None that returns structured intents like:
+
+python
+{
+    "action": "CLOSE_TAB",
+    "target": "this"  # or "linkedin", "chrome", etc.
+}
+Support patterns like:
+
+close (this | <app> | <site>) (tab | window)?
+
+open (chrome | vs code | terminal | ...)
+
+type: <text>
+
+scroll (up | down)
+
+etc.
+
+Emit actions similarly to the gesture engine.
+
+Only process voice commands when the assistant is in the running state.
+
+5.3 Action executor
+Use a queue.Queue shared between gesture/voice engines and the executor.
+
+In action_executor.py, implement a function like execute_action(action: dict) that:
+
+Checks action["type"].
+
+Calls appropriate pyautogui/pynput/subprocess/D-Bus functions.
+
+Handles platform differences (e.g., different shortcuts or app names on Linux vs Windows).
+
+For ASSISTANT_TOGGLE:
+
+Flip the global state between running and stopped.
+
+Trigger greeting/farewell messages.
+
+Log all actions (with timestamps) for debugging.
+
+5.4 GUI
+Use customtkinter for a modern-looking UI.
+
+Provide:
+
+Checkboxes to enable/disable gesture, voice, head tracking.
+
+Sliders for sensitivity, smoothing, dead zones.
+
+A list or text area showing supported voice commands.
+
+A debug panel showing:
+
+Current FPS of gesture tracking.
+
+Last recognized gesture.
+
+Last voice command.
+
+Assistant state: “Running” or “Stopped”.
+
+Allow saving configuration to a JSON file and loading it on startup.
+
+6. Cross-platform considerations
+Detect OS using platform.system():
+
+"Linux" → Fedora-specific behavior.
+
+"Windows" → Windows-specific behavior.
+
+For Linux:
+
+Assume GNOME; use typical shortcuts (Super+D, Super+Down, Alt+F4, Ctrl+W, etc.).
+
+Where possible, use D-Bus to interact with the window manager or media players.
+
+Document that under Wayland, some synthetic input methods may be restricted; suggest testing under X11 if issues arise.
+
+For Windows:
+
+Use standard shortcuts and subprocess to launch apps.
+
+7. Deliverables
+Generate:
+
+Complete code for:
+
+main.py
+
+gesture_engine.py
+
+voice_engine.py
+
+action_executor.py
+
+config.py
+
+gui.py
+
+A requirements.txt with all dependencies (latest stable versions).
+
+A README.md with:
+
+Project overview.
+
+Installation instructions for Fedora and Windows, including:
+
+Creating and activating a virtual environment (python -m venv .venv, activate, pip install -r requirements.txt).
+
+How to run the app.
+
+How to start/stop the assistant using double clap.
+
+Description of greeting/farewell behavior.
+
+List of gestures and voice commands.
+
+Known limitations and future work.
+
+Clear inline comments where the logic is non-trivial, but keep the code clean and professional.
+
+Prioritize a working MVP that:
+
+Tracks one hand and moves the cursor.
+
+Supports pinch-to-click.
+
+Detects double clap to start/stop the assistant.
+
+Shows/speaks a greeting on start and a farewell on stop.
+
+Recognizes a few basic voice commands (close tab, open app, type text, scroll).
+
+Has a simple settings GUI.
+
+Make the code easy to extend later with:
+
+More gestures (both hands, head tracking).
+
+Smarter voice parsing (LLM-based).
+
+Browser integration for tab-specific commands.
+
+8. Code style and future-proofing
+Use latest stable versions of libraries (avoid outdated examples; prefer current docs).
+
+Write modern, idiomatic Python:
+
+Type hints for function signatures where helpful.
+
+Clear naming, small functions, single responsibility.
+
+Minimal but meaningful comments.
+
+Avoid deprecated APIs; prefer current best practices.
+
+Structure the project so it won’t feel outdated soon:
+
+Clear separation of concerns.
+
+Configurable components.
+
+Easy to plug in better STT, TTS, or NLP later.
+
+Your output should be the full codebase (all files) and the README.md content, ready for me to:
+
+Create a new folder jarvis_gesture_voice.
+
+Create a virtual environment:
+
+python -m venv .venv
+
+Activate:
+
+Linux: source .venv/bin/activate
+
+Windows: .venv\Scripts\activate
+
+Run pip install -r requirements.txt.
+
+Run python main.py on Fedora (and ideally also test on Windows).
+
+Assume I am comfortable editing Python code, but make the initial version as complete and runnable as possible.
+

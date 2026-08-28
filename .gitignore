@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Downloaded by tools/download_models.py (~55 MB)
+jarvis_gesture_voice/models/*
+!jarvis_gesture_voice/models/.gitignore
+
+# Written by "Save settings" in the GUI; machine-specific
+jarvis_gesture_voice/settings.json
