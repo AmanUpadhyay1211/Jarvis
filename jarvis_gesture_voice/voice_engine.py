@@ -533,6 +533,10 @@ def _listen_main() -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description="Voice engine listener (no OS control)")
+    # --listen is the explicit spelling of the default action, so the documented
+    # command reads clearly and passing it is never an error.
+    parser.add_argument("--listen", action="store_true",
+                        help="listen and print transcripts (default)")
     parser.add_argument("--engine", choices=["vosk", "whisper"], help="override the STT engine")
     parser.add_argument("--no-grammar", action="store_true",
                         help="disable vocabulary restriction")

@@ -15,6 +15,22 @@ goodbye.
 
 ---
 
+## Documentation
+
+Full documentation is in [`docs/`](docs/):
+
+| Document | Covers |
+|---|---|
+| [Project Overview](docs/01-project-overview.md) | What it does, design principles, status |
+| [System Architecture](docs/02-system-architecture.md) | Threads, data flow, action pipeline |
+| [Code Architecture](docs/03-code-architecture.md) | Module walkthrough, extension points |
+| [Tech Stack](docs/04-tech-stack.md) | Every library and why it was chosen |
+| [Algorithms & Logic](docs/05-algorithms.md) | Cursor smoothing, pinch/clap detection, head pose |
+| [Running on Linux](docs/06-running-on-linux.md) | Fedora setup, step by step |
+| [Running on Windows](docs/07-running-on-windows.md) | Windows 11 setup, step by step |
+| [Troubleshooting](docs/08-troubleshooting.md) | Symptom → cause → fix |
+| [Future: AI Assistant](docs/09-future-ai-assistant.md) | Question-answering design sketch |
+
 ## Platform support
 
 | | Status |

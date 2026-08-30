@@ -986,6 +986,11 @@ def _preview_main() -> int:
     import argparse
 
     parser = argparse.ArgumentParser(description="Gesture engine preview (no OS control)")
+    # --preview is the explicit spelling of the default. Running this module at
+    # all *is* the preview, but naming it makes the documented command
+    # self-describing and harmless to pass.
+    parser.add_argument("--preview", action="store_true",
+                        help="show the preview window (default)")
     parser.add_argument("--head", action="store_true", help="also run head tracking")
     parser.add_argument("--no-window", action="store_true", help="print only, no preview window")
     args = parser.parse_args()
